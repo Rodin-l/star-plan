@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日摘星计划 - 宇宙版</title>
+    <style>
+        /* 全局样式：宇宙背景 */
+        body {
+            font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            /* 深邃宇宙渐变背景 */
+            background: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.1); /* 半透明白色背景 */
+            backdrop-filter: blur(10px); /* 毛玻璃效果 */
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            width: 95%;
+            max-width: 1000px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        h1 {
+            text-align: center;
+            color: #ffd700; /* 金色标题 */
+            margin-top: 0;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .date-display {
+            text-align: center;
+            font-size: 1.1em;
+            color: #e0e0e0;
+            margin-bottom: 15px;
+            font-weight: 300;
+        }
+
+        /* 按钮区域样式 */
+        .btn-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-reset {
+            background: linear-gradient(45deg, #ff416c, #ff4b2b);
+            color: white;
+        }
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 75, 43, 0.4);
+        }
+
+        .btn-add {
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            color: white;
+        }
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.4);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        th, td {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: rgba(0, 0, 0, 0.3);
+            color: #aaddff;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9em;
+        }
+
+        /* 可编辑姓名列样式 */
+        .name-cell {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-weight: bold;
+            cursor: text;
+            min-width: 80px;
+            outline: none;
+        }
+        .name-cell:focus {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        /* 星星样式 */
+        .star {
+            font-size: 28px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            display: inline-block;
+            filter: drop-shadow(0 0 2px rgba(0,0,0,0.5));
+        }
+        .star:hover {
+            transform: scale(1.3);
+        }
+        .empty { color: #555; } /* 未点亮的星星颜色 */
+        .filled { 
+            color: #ffd700; 
+            text-shadow: 0 0 10px #ffd700, 0 0 20px #ff8c00; /* 点亮后的发光效果 */
+        }
+
+        /* 统计列的动图星星 */
+        .master-star {
+            font-size: 32px;
+        }
+        /* 当满足条件时，添加闪烁动画 */
+        @keyframes glow {
+            0% { text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px #ff00de, 0 0 30px #ff00de; }
+            50% { text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #ff00de, 0 0 40px #ff00de; }
+            100% { text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px #ff00de, 0 0 30px #ff00de; }
+        }
+        .master-star.active {
+            color: #fff;
+            animation: glow 1.5s infinite alternate;
+            cursor: default;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .container { padding: 15px; width: 98%; }
+            th, td { padding: 10px 5px; font-size: 14px; }
+            .star { font-size: 24px; }
+            .btn-container { flex-direction: column; }
+            .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌟 每日摘星计划 ✨</h1>
+    <div class="date-display" id="currentDate">日期加载中...</div>
+    
+    <!-- 按钮控制区 -->
+    <div class="btn-container">
+        <button class="btn btn-reset" onclick="resetAllStars()">🔄 重置本周数据</button>
+        <button class="btn btn-add" onclick="addNewStudent()">➕ 添加新成员</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 15%;">姓名</th>
+                <th>收纳之星</th>
+                <th>桌椅之星</th>
+                <th>卫生之星</th>
+                <th>午休之星</th>
+                <th>学习之星</th>
+                <th style="width: 15%;">统计</th>
+            </tr>
+        </thead>
+        <tbody id="listBody">
+            <!-- 内容将由 JavaScript 生成 -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // --- 1. 自动日期功能 ---
+    function updateDate() {
+        const dateEl = document.getElementById('currentDate');
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        const weekday = weekdays[now.getDay()];
+        
+        dateEl.textContent = `日期：${year}年${month}月${day}日 ${weekday}`;
+    }
+    updateDate();
+
+    // --- 2. 数据管理 ---
+    const defaultStudents = ["张三", "李四", "王五", "赵六"]; // 默认名单
+    
+    // 从本地存储读取数据
+    let starData = JSON.parse(localStorage.getItem('myStarData')) || [];
+
+    // 初始化数据结构
+    if (starData.length === 0) {
+        starData = defaultStudents.map(name => ({
+            name: name,
+            scores: [0, 0, 0, 0, 0] // 5个项目
+        }));
+        saveData();
+    }
+
+    const tbody = document.getElementById('listBody');
+
+    // --- 3. 核心渲染函数 ---
+    function renderTable() {
+        tbody.innerHTML = ''; 
+        
+        starData.forEach((student, sIndex) => {
+            const tr = document.createElement('tr');
+
+            // A. 姓名列 (可编辑)
+            const tdName = document.createElement('td');
+            tdName.className = 'name-cell';
+            tdName.contentEditable = "true";
+            tdName.textContent = student.name;
+            
+            tdName.onblur = function() {
+                starData[sIndex].name = this.textContent;
+                saveData();
+            };
+            tdName.onkeydown = function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.blur();
+                }
+            }
+            tr.appendChild(tdName);
+
+            // B. 5个评分列
+            let completedCount = 0; 
+
+            student.scores.forEach((score, colIndex) => {
+                const td = document.createElement('td');
+                const starSpan = document.createElement('span');
+                
+                starSpan.className = 'star';
+                if (score > 0) {
+                    starSpan.classList.add('filled');
+                    completedCount++;
+                } else {
+                    starSpan.classList.add('empty');
+                }
+                starSpan.innerHTML = '★';
+
+                starSpan.onclick = function() {
+                    starData[sIndex].scores[colIndex] = score === 0 ? 1 : 0;
+                    saveData();
+                    renderTable(); 
+                };
+
+                td.appendChild(starSpan);
+                tr.appendChild(td);
+            });
+
+            // C. 统计列
+            const tdMaster = document.createElement('td');
+            const masterStar = document.createElement('span');
+            masterStar.className = 'star master-star';
+            
+            if (completedCount === 5) {
+                masterStar.classList.add('active');
+                masterStar.innerHTML = '★';
+            } else {
+                masterStar.classList.add('empty');
+                masterStar.innerHTML = '☆';
+            }
+            
+            tdMaster.appendChild(masterStar);
+            tr.appendChild(tdMaster);
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    // --- 4. 保存功能 ---
+    function saveData() {
+        localStorage.setItem('myStarData', JSON.stringify(starData));
+    }
+
+    // --- 5. 功能按钮逻辑 ---
+    
+    // 重置所有星星（保留名字）
+    function resetAllStars() {
+        if(confirm('确定要清空所有星星吗？名字将会保留。')) {
+            starData.forEach(student => {
+                student.scores = [0, 0, 0, 0, 0]; // 重置分数
+            });
+            saveData();
+            renderTable();
+        }
+    }
+
+    // 添加新成员
+    function addNewStudent() {
+        const name = prompt("请输入新成员的名字：");
+        if (name) {
+            starData.push({
+                name: name,
+                scores: [0, 0, 0, 0, 0]
+            });
+            saveData();
+            renderTable();
+        }
+    }
+
+    // 初始化运行
+    renderTable();
+
+</script>
+
+</body>
+</html>
